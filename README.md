@@ -110,6 +110,34 @@ JLayer（MP3 解码）通过 `embed` 配置打包进 jar，无需额外依赖。
 
 ## 目录结构
 
+仓库里只有**源代码**；运行环境按用途分开，且不进版本库：
+
+```
+qqmusicbox/                  ← 本仓库（模组源码）
+├─ src/main/java/…           唯一的源码树，所有环境共用
+├─ src/main/resources/       mods.toml / 语言文件
+├─ docs/使用说明.md           玩家手册
+├─ build.gradle              客户端工程（forge runs: client / server）
+├─ run-client/               客户端运行环境（.gitignore）
+└─ _server/                  专用服务端运行环境（.gitignore）
+   ├─ build.gradle           只声明 sourceSets 指向 ../src，不再复制源码
+   └─ run/                   世界、配置、session.json
+```
+
+开发机上还有一层**所有 mod 共用**的环境，放在仓库外面：
+
+```
+C:\Users\86\Desktop\mc\
+├─ jdk17\            JDK 17
+├─ .gradle-home\     Gradle 缓存 / ForgeGradle 生成的 classpath 清单
+├─ tools\            build-mod.ps1 等公共脚本
+├─ build\            start-server.ps1 / start-client.ps1 与日志
+├─ voicechat\        另一个 mod（独立仓库，互不引用）
+└─ qqmusicbox\       本 mod
+```
+
+## 源码结构
+
 ```
 src/main/java/com/qqmusicbox/
 ├─ QQMusicBox.java         模组入口
@@ -128,6 +156,14 @@ src/main/java/com/qqmusicbox/
    ├─ AudioFx.java         实时音效链
    ├─ Lyrics*.java         歌词解析与 HUD
    └─ *Screen.java         全部 GUI
+```
+
+### 不用 Gradle 的快速构建（开发机脚本）
+
+`tools\build-mod.ps1` 直接 javac 出一份 classes，再分别打包成两个环境的 dev jar：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File C:\Users\86\Desktop\mc\tools\build-mod.ps1
 ```
 
 ## 重要说明（踩坑记录）
