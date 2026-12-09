@@ -562,8 +562,8 @@ public final class MusicServer {
                     message(player, "这个账号没有收藏歌单", ChatFormatting.YELLOW);
                     return;
                 }
-                List<QqApi.Song> songs = QqApi.playlistSongs(fav.tid, Math.max(1, Math.min(100, limit)), cookies());
-                publishSongs(player, "「" + fav.name + "」共 " + fav.songNum + " 首（点击歌名播放）：", songs);
+                List<QqApi.Song> songs = QqApi.playlistSongs(fav.tid, limit, cookies());
+                publishSongs(player, "「" + fav.name + "」共 " + fav.songNum + " 首（点击=加入队列，Shift+点击=立即播放）：", songs);
             } catch (Exception e) {
                 message(player, "读取收藏失败：" + shortMessage(e), ChatFormatting.RED);
             }
@@ -708,20 +708,28 @@ public final class MusicServer {
         }
         message(player, Component.literal(header).withStyle(ChatFormatting.AQUA));
         List<String[]> rows = new ArrayList<>();
+        // long lists only live in the GUI: printing 180+ chat lines would flush the chat
+        boolean withChatLines = songs.size() <= 30;
+        if (!withChatLines) {
+            message(player, "共 " + songs.size() + " 首，已打开列表（点击=加入队列，Shift+点击=立即播放）",
+                    ChatFormatting.GRAY);
+        }
         for (int i = 0; i < songs.size(); i++) {
             QqApi.Song s = songs.get(i);
-            Component line = Component.literal(" " + (i + 1) + ". ")
-                    .withStyle(ChatFormatting.GRAY)
-                    .append(Component.literal(s.title).withStyle(Style.EMPTY
-                            .withColor(ChatFormatting.WHITE)
-                            .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
-                                    "/qqmusic add " + (i + 1)))
-                            .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                                    Component.literal("点我加入队列（可连点）")))))
-                    .append(Component.literal(" - " + s.artist
-                            + (s.durationSec > 0 ? " [" + time(s.durationSec) + "]" : ""))
-                            .withStyle(ChatFormatting.DARK_GRAY));
-            message(player, line);
+            if (withChatLines) {
+                Component line = Component.literal(" " + (i + 1) + ". ")
+                        .withStyle(ChatFormatting.GRAY)
+                        .append(Component.literal(s.title).withStyle(Style.EMPTY
+                                .withColor(ChatFormatting.WHITE)
+                                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND,
+                                        "/qqmusic add " + (i + 1)))
+                                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                                        Component.literal("点我加入队列（可连点）")))))
+                        .append(Component.literal(" - " + s.artist
+                                + (s.durationSec > 0 ? " [" + time(s.durationSec) + "]" : ""))
+                                .withStyle(ChatFormatting.DARK_GRAY));
+                message(player, line);
+            }
             rows.add(new String[]{s.title + " - " + s.artist,
                     s.durationSec > 0 ? time(s.durationSec) : "",
                     "/qqmusic add " + (i + 1)});

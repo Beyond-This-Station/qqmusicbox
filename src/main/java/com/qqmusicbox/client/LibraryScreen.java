@@ -24,7 +24,7 @@ public final class LibraryScreen extends Screen {
         int cx = width / 2;
         int y = height / 2 - 92;
 
-        addRenderableWidget(Button.builder(Component.literal("我喜欢"), b -> send("qqmusic fav 50"))
+        addRenderableWidget(Button.builder(Component.literal("我喜欢"), b -> send("qqmusic fav"))
                 .bounds(cx - 160, y, 100, 20).build());
         addRenderableWidget(Button.builder(Component.literal("我的歌单"), b -> send("qqmusic lists"))
                 .bounds(cx - 55, y, 100, 20).build());

@@ -686,8 +686,25 @@ public final class QqApi {
         return out;
     }
 
-    /** Songs of a playlist. {@code tid} comes from {@link #playlists}. */
+    /** Songs of a playlist. {@code tid} comes from {@link #playlists}. {@code limit <= 0} = all. */
     public static List<Song> playlistSongs(long tid, int limit, Map<String, String> cookies)
+            throws IOException, InterruptedException {
+        List<Song> out = new ArrayList<>();
+        int want = limit <= 0 ? 1000 : Math.min(limit, 1000);
+        int begin = 0;
+        while (out.size() < want) {
+            int pageSize = Math.min(100, want - out.size());
+            List<Song> page = playlistSongsPage(tid, begin, pageSize, cookies);
+            if (page.isEmpty()) break;
+            out.addAll(page);
+            begin += page.size();
+            if (page.size() < pageSize) break;      // last page
+        }
+        return out;
+    }
+
+    /** One page of {@link #playlistSongs}; the interface caps at 100 per call. */
+    private static List<Song> playlistSongsPage(long tid, int begin, int num, Map<String, String> cookies)
             throws IOException, InterruptedException {
         String uin = digitsOnly(cookies.getOrDefault("uin", cookies.getOrDefault("qqmusic_uin", "0")));
         JsonObject comm = webComm(uin, cookies);
@@ -695,8 +712,8 @@ public final class QqApi {
         param.addProperty("disstid", tid);
         param.addProperty("dirid", 0);
         param.addProperty("tag", 0);
-        param.addProperty("song_begin", 0);
-        param.addProperty("song_num", Math.max(1, Math.min(100, limit)));
+        param.addProperty("song_begin", begin);
+        param.addProperty("song_num", Math.max(1, Math.min(100, num)));
         param.addProperty("userinfo", 0);
         param.addProperty("orderlist", 1);
         param.addProperty("onlysonglist", 1);

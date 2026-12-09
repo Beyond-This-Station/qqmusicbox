@@ -72,10 +72,10 @@ public final class QqCommand {
                         .executes(ctx -> {
                             ServerPlayer p = player(ctx.getSource());
                             if (p == null) return 0;
-                            MusicServer.showFavorites(p, 20);
+                            MusicServer.showFavorites(p, 0);
                             return 1;
                         })
-                        .then(Commands.argument("limit", IntegerArgumentType.integer(1, 100))
+                        .then(Commands.argument("limit", IntegerArgumentType.integer(1, 1000))
                                 .executes(ctx -> {
                                     ServerPlayer p = player(ctx.getSource());
                                     if (p == null) return 0;
