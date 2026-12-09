@@ -44,6 +44,12 @@ public final class Msg {
                 .consumerMainThread((msg, ctx) -> com.qqmusicbox.server.MusicServer.onAudioRequest(msg, ctx.get().getSender()))
                 .add();
 
+        ch.messageBuilder(PickPacket.class, 1, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(PickPacket::write)
+                .decoder(PickPacket::new)
+                .consumerMainThread((msg, ctx) -> com.qqmusicbox.server.MusicServer.onPick(msg, ctx.get().getSender()))
+                .add();
+
         // ---------------------------------------------------------- server -> client
         ch.messageBuilder(StatePacket.class, 10, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder(StatePacket::write)
@@ -119,6 +125,32 @@ public final class Msg {
     }
 
     // ================================================================== packets
+
+    /**
+     * Client -> server: "add the n-th row of the list I am looking at".
+     * <p>
+     * Sending this instead of a chat command matters: the vanilla server kicks players that send
+     * commands too fast ("滥发消息"), while custom packets are not throttled.
+     */
+    public static final class PickPacket {
+        public final int index;
+        public final boolean playNow;
+
+        public PickPacket(int index, boolean playNow) {
+            this.index = index;
+            this.playNow = playNow;
+        }
+
+        public PickPacket(FriendlyByteBuf buf) {
+            this.index = buf.readVarInt();
+            this.playNow = buf.readBoolean();
+        }
+
+        public void write(FriendlyByteBuf buf) {
+            buf.writeVarInt(index);
+            buf.writeBoolean(playNow);
+        }
+    }
 
     /**
      * Server -> client playback state.

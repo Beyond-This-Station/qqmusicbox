@@ -771,6 +771,26 @@ public final class MusicServer {
         sendList(player, "播放队列", rows);
     }
 
+    /** GUI pick from the list screen: queue it, or interrupt with it when {@code playNow}. */
+    public static void onPick(Msg.PickPacket p, ServerPlayer player) {
+        if (player == null) return;
+        List<QqApi.Song> songs = lastSearch(player);
+        if (p.index < 1 || p.index > songs.size()) {
+            message(player, "列表已过期，请重新搜索一次", ChatFormatting.YELLOW);
+            return;
+        }
+        if (!loggedIn()) {
+            message(player, "还没登录 QQ 音乐：先点「微信扫码登录」", ChatFormatting.RED);
+            return;
+        }
+        QqApi.Song song = songs.get(p.index - 1);
+        if (p.playNow) {
+            start(player, song);
+        } else {
+            enqueue(player, song);
+        }
+    }
+
     /** Adds the n-th result of the last search to the queue (or plays it when nothing is playing). */
     public static void addByIndex(ServerPlayer player, int index) {
         List<QqApi.Song> songs = lastSearch(player);

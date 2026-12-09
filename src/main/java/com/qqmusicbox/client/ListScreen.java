@@ -20,6 +20,8 @@ public final class ListScreen extends Screen {
     private int scroll;
     private String toast = "";
     private long toastUntil;
+    /** throttles rapid clicks: each one is sent as a packet, not as a chat command */
+    private long lastSend;
 
     public ListScreen(Msg.ListPacket packet) {
         super(Component.literal(packet.title));
@@ -119,6 +121,28 @@ public final class ListScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return false;
         boolean immediate = button == 1 || hasShiftDown();
+
+        // Rows that add a song by index talk to the mod channel directly. Chat commands are
+        // rate limited by the vanilla server (kick reason "滥发消息"), packets are not.
+        java.util.regex.Matcher pick =
+                java.util.regex.Pattern.compile("qqmusic\\s+add\\s+(\\d+)").matcher(command);
+        if (pick.find() && Msg.channel() != null) {
+            long now = System.currentTimeMillis();
+            if (now - lastSend < 80L) return true;          // ignore machine-gun clicks
+            lastSend = now;
+            Msg.channel().sendToServer(new Msg.PickPacket(Integer.parseInt(pick.group(1)), immediate));
+            if (immediate) {
+                onClose();
+            } else {
+                toast = "已加入队列：" + font.plainSubstrByWidth(packet.labels[idx], 220);
+                toastUntil = now + 1500L;
+                if (idx + 1 < packet.size()) {
+                    scroll = Math.min(scroll + 1, Math.max(0, packet.size() - visibleRows()));
+                }
+            }
+            return true;
+        }
+
         if (immediate) {
             // Shift+click (or right click) plays the track right away and returns to the world
             command = command.replaceFirst(" add ", " play ");
@@ -129,9 +153,8 @@ public final class ListScreen extends Screen {
             onClose();
         } else {
             String name = packet.labels[idx];
-            toast = "已加入队列：" + font.plainSubstrByWidth(name, 220);
-            toastUntil = System.currentTimeMillis() + 2000L;
-            if (idx + 1 < packet.size()) scroll = Math.min(scroll + 1, Math.max(0, packet.size() - visibleRows()));
+            toast = "已发送：" + font.plainSubstrByWidth(name, 220);
+            toastUntil = System.currentTimeMillis() + 1500L;
         }
         return true;
     }
