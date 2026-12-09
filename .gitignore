@@ -1,0 +1,33 @@
+# ---- build output ----
+build/
+out/
+*.jar
+!/gradle/wrapper/gradle-wrapper.jar
+
+# ---- gradle / IDE ----
+.gradle/
+.gradle-home/
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+.settings/
+.project
+.classpath
+
+# ---- local run environments (not source) ----
+run/
+run-client/
+run-server/
+_server/
+
+# ---- scratch / test probes ----
+.tmp/
+*.log
+logs/
+
+# ---- OS ----
+Thumbs.db
+.DS_Store
+desktop.ini

@@ -1,0 +1,31 @@
+modLoader = "javafml"
+loaderVersion = "[47,)"
+license = "MIT"
+
+[[mods]]
+modId = "qqmusicbox"
+version = "1.0.0"
+displayName = "QQ音乐盒 QQ Music Box"
+authors = "Beyond-This-Station"
+description = '''
+把 QQ 音乐搬进 Minecraft：服务端登录账号，全服同步放歌。
+- 扫码登录（二维码弹在客户端屏幕上）或用 Cookie 登录，账号只存在服务端
+- 搜歌 / 点歌 / 队列 / 切歌 / 暂停继续 / 音量，全服同一首歌、同一进度
+- 音频走游戏自带的 TCP 连接分片传输，不需要额外端口
+- 客户端有滚动歌词 HUD：位置 / 大小 / 颜色 / 行数 / 方向 / 翻译都可调
+- 客户端内置实时效果器：5 段 EQ、混响、回声、立体声宽度、压缩，10 个预设 + 自定义保存
+'''
+
+[[dependencies.qqmusicbox]]
+modId = "forge"
+mandatory = true
+versionRange = "[47,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.qqmusicbox]]
+modId = "minecraft"
+mandatory = true
+versionRange = "[1.20.1,1.21)"
+ordering = "NONE"
+side = "BOTH"

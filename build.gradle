@@ -1,0 +1,83 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+}
+
+version = '1.0.0'
+group = 'com.qqmusicbox'
+base {
+    archivesName = 'qqmusicbox-1.20.1'
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+
+    runs {
+        server {
+            workingDirectory project.file('run')
+            args '--nogui'
+            property 'forge.logging.console.level', 'info'
+            property 'qqmusic.selftest', '1'
+            mods {
+                qqmusicbox {
+                    source sourceSets.main
+                }
+            }
+        }
+        client {
+            workingDirectory project.file('run-client')
+            property 'forge.logging.console.level', 'info'
+            args '--width', '1600', '--height', '900', '--quickPlayMultiplayer', 'localhost:25565'
+            mods {
+                qqmusicbox {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.minecraftforge.net/' }
+}
+
+configurations {
+    // third-party classes folded into the mod jar (no jar-in-jar needed)
+    embed
+    implementation.extendsFrom embed
+}
+
+dependencies {
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.29'
+    // MP3 decoder (LGPL-2.1) — JLayer 1.0.1 repackaged by the soundlibs project
+    embed 'com.googlecode.soundlibs:jlayer:1.0.1.4'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:-options']
+}
+
+processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+jar {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from {
+        configurations.embed.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    manifest {
+        attributes([
+                'Specification-Title'     : 'qqmusicbox',
+                'Specification-Vendor'    : 'qqmusicbox',
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.version,
+                'Implementation-Vendor'   : 'qqmusicbox'
+        ])
+    }
+}
