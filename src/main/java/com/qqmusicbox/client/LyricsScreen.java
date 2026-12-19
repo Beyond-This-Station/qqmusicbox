@@ -104,11 +104,13 @@ public final class LyricsScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, Component.literal("歌词显示设置"), width / 2, height / 2 - 112, 0xFFFFFFFF);
         graphics.drawCenteredString(font,
                 Component.literal("歌词由服务端同步，位置按屏幕百分比计算"), width / 2, height / 2 - 100, 0xFF808080);
-        super.render(graphics, mouseX, mouseY, partialTick);
+        for (var renderable : this.renderables) {
+            renderable.render(graphics, mouseX, mouseY, partialTick);
+        }
     }
 
     @Override

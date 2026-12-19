@@ -47,7 +47,7 @@ public final class ListScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         int left = width / 2 - 190;
         int right = width / 2 + 190;
         int top = 44;
@@ -89,7 +89,9 @@ public final class ListScreen extends Screen {
             graphics.fill(right + 2, top + pos, right + 5, top + pos + thumb, 0xFF6EA8DC);
         }
 
-        super.render(graphics, mouseX, mouseY, partialTick);
+        for (var renderable : this.renderables) {
+            renderable.render(graphics, mouseX, mouseY, partialTick);
+        }
 
         if (System.currentTimeMillis() < toastUntil) {
             int w = font.width(toast) + 16;
@@ -101,9 +103,9 @@ public final class ListScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
         int maxScroll = Math.max(0, packet.size() - visibleRows());
-        scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.signum(delta)));
+        scroll = Math.max(0, Math.min(maxScroll, scroll - (int) Math.signum(scrollY)));
         return true;
     }
 
@@ -126,11 +128,11 @@ public final class ListScreen extends Screen {
         // rate limited by the vanilla server (kick reason "滥发消息"), packets are not.
         java.util.regex.Matcher pick =
                 java.util.regex.Pattern.compile("qqmusic\\s+add\\s+(\\d+)").matcher(command);
-        if (pick.find() && Msg.channel() != null) {
+        if (pick.find()) {
             long now = System.currentTimeMillis();
             if (now - lastSend < 80L) return true;          // ignore machine-gun clicks
             lastSend = now;
-            Msg.channel().sendToServer(new Msg.PickPacket(Integer.parseInt(pick.group(1)), immediate));
+            Msg.toServer(new Msg.PickPacket(Integer.parseInt(pick.group(1)), immediate));
             if (immediate) {
                 onClose();
             } else {

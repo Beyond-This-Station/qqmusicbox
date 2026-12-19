@@ -4,16 +4,15 @@ import com.qqmusicbox.net.Msg;
 import com.qqmusicbox.server.MusicServer;
 import com.qqmusicbox.server.QqCommand;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.RegisterCommandsEvent;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.player.PlayerEvent;
-import net.minecraftforge.event.server.ServerStartedEvent;
-import net.minecraftforge.event.server.ServerStoppingEvent;
-import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -31,19 +30,18 @@ public final class QQMusicBox {
     public static final String PROTOCOL = "1";
     public static final Logger LOG = LogManager.getLogger("QQMusicBox");
 
-    public QQMusicBox() {
-        IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
-        modBus.addListener(QQMusicBox::commonSetup);
+    public QQMusicBox(IEventBus modBus) {
+        modBus.addListener(QQMusicBox::registerPayloads);
 
-        MinecraftForge.EVENT_BUS.addListener(QQMusicBox::onServerStarted);
-        MinecraftForge.EVENT_BUS.addListener(QQMusicBox::onServerStopping);
-        MinecraftForge.EVENT_BUS.addListener(QQMusicBox::onServerTick);
-        MinecraftForge.EVENT_BUS.addListener(QQMusicBox::onRegisterCommands);
-        MinecraftForge.EVENT_BUS.addListener(QQMusicBox::onPlayerJoin);
+        NeoForge.EVENT_BUS.addListener(QQMusicBox::onServerStarted);
+        NeoForge.EVENT_BUS.addListener(QQMusicBox::onServerStopping);
+        NeoForge.EVENT_BUS.addListener(QQMusicBox::onServerTick);
+        NeoForge.EVENT_BUS.addListener(QQMusicBox::onRegisterCommands);
+        NeoForge.EVENT_BUS.addListener(QQMusicBox::onPlayerJoin);
     }
 
-    private static void commonSetup(FMLCommonSetupEvent event) {
-        event.enqueueWork(Msg::register);
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        Msg.register(event);
     }
 
     private static void onServerStarted(ServerStartedEvent event) {
@@ -54,10 +52,8 @@ public final class QQMusicBox {
         MusicServer.shutdown();
     }
 
-    private static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) {
-            MusicServer.onTick();
-        }
+    private static void onServerTick(ServerTickEvent.Post event) {
+        MusicServer.onTick();
     }
 
     private static void onRegisterCommands(RegisterCommandsEvent event) {

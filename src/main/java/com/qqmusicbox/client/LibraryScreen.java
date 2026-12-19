@@ -74,14 +74,16 @@ public final class LibraryScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         int cx = width / 2;
         int top = height / 2 - 100;
         graphics.fill(cx - 170, top - 26, cx + 170, top + 160, 0xE0101010);
         graphics.fill(cx - 170, top - 26, cx + 170, top - 25, 0xFF3A6EA5);
         graphics.drawCenteredString(font, Component.literal("我的音乐"), cx, top - 20, 0xFFFFFFFF);
         graphics.drawCenteredString(font, Component.literal(ClientMusic.accountLine()), cx, top - 9, 0xFF8FE3FF);
-        super.render(graphics, mouseX, mouseY, partialTick);
+        for (var renderable : this.renderables) {
+            renderable.render(graphics, mouseX, mouseY, partialTick);
+        }
     }
 
     @Override

@@ -1,19 +1,21 @@
 package com.qqmusicbox.client;
 
 import com.qqmusicbox.ClientConfig;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import net.minecraft.client.gui.LayeredDraw;
 
 /** Bottom-left now-playing card with a progress bar. */
-public final class MusicHud implements IGuiOverlay {
+public final class MusicHud implements LayeredDraw.Layer {
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int screenWidth, int screenHeight) {
+    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         if (!ClientConfig.get().showHud) return;
+        int screenWidth = graphics.guiWidth();
+        int screenHeight = graphics.guiHeight();
 
         String status = ClientMusic.statusText();
         boolean playing = ClientMusic.isPlaying();

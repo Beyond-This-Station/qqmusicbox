@@ -2,26 +2,28 @@ package com.qqmusicbox.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.qqmusicbox.ClientConfig;
+import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraftforge.client.gui.overlay.ForgeGui;
-import net.minecraftforge.client.gui.overlay.IGuiOverlay;
+import net.minecraft.client.gui.LayeredDraw;
 
 /**
  * Synced lyric overlay. Position / size / colour / translation / line count / direction all come
  * from {@code qqmusicbox-client.json} and can be changed in the in-game settings screen.
  */
-public final class LyricsHud implements IGuiOverlay {
+public final class LyricsHud implements LayeredDraw.Layer {
 
     private static final int LINE_H = 12;
     private static final int TRANS_H = 10;
 
     @Override
-    public void render(ForgeGui gui, GuiGraphics graphics, float partialTick, int screenWidth, int screenHeight) {
+    public void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui) return;
         ClientConfig cfg = ClientConfig.get();
         if (!cfg.lyricsEnabled) return;
+        int screenWidth = graphics.guiWidth();
+        int screenHeight = graphics.guiHeight();
 
         Lyrics lyrics = ClientMusic.lyrics();
         if (lyrics == null || lyrics.isEmpty()) return;

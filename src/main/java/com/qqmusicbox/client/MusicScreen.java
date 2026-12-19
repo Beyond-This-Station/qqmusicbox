@@ -100,7 +100,7 @@ public final class MusicScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         int cx = width / 2;
         int top = height / 2 - 86;
         graphics.fill(cx - 120, top, cx + 120, top + 285, 0xD0101010);
@@ -112,7 +112,9 @@ public final class MusicScreen extends Screen {
         graphics.drawCenteredString(font, Component.literal(infoLine()), cx, infoY, 0xFFB0D0FF);
         graphics.drawCenteredString(font, Component.literal(progressLine()), cx, infoY + 10, 0xFF909090);
 
-        super.render(graphics, mouseX, mouseY, partialTick);
+        for (var renderable : this.renderables) {
+            renderable.render(graphics, mouseX, mouseY, partialTick);
+        }
         if (pauseButton != null) {
             pauseButton.setMessage(Component.literal(ClientMusic.isPlaying() ? "暂停" : "继续"));
         }

@@ -181,12 +181,14 @@ public final class FxScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         graphics.drawCenteredString(font, Component.literal("音效设置（本地实时处理）"),
                 width / 2, height / 2 - 122, 0xFFFFFFFF);
         graphics.drawCenteredString(font, Component.literal("预设会覆盖下面所有推子，调完可以存成自己的"),
                 width / 2, height / 2 - 110, 0xFF808080);
-        super.render(graphics, mouseX, mouseY, partialTick);
+        for (var renderable : this.renderables) {
+            renderable.render(graphics, mouseX, mouseY, partialTick);
+        }
     }
 
     @Override

@@ -2,14 +2,18 @@ package com.qqmusicbox.net;
 
 import com.qqmusicbox.QQMusicBox;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.fml.DistExecutor;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.fml.loading.FMLEnvironment;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 /**
  * All custom packets of the mod.
@@ -19,109 +23,106 @@ import net.minecraft.server.level.ServerPlayer;
  */
 public final class Msg {
 
-    public static final ResourceLocation NAME = new ResourceLocation(QQMusicBox.MODID, "main");
+    public static final ResourceLocation NAME = ResourceLocation.fromNamespaceAndPath(QQMusicBox.MODID, "main");
     /** upper bound for one audio chunk (the client asks for less than this) */
     public static final int MAX_CHUNK = 32768;
-    private static SimpleChannel channel;
 
     private Msg() {
     }
 
-    public static SimpleChannel channel() {
-        return channel;
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(QQMusicBox.MODID, path);
     }
 
-    public static void register() {
-        SimpleChannel ch = NetworkRegistry.newSimpleChannel(NAME,
-                () -> QQMusicBox.PROTOCOL,
-                version -> version.equals(QQMusicBox.PROTOCOL) || version.isEmpty(),
-                version -> version.equals(QQMusicBox.PROTOCOL) || version.isEmpty());
+    public static void register(RegisterPayloadHandlersEvent event) {
+        // The mod is optional on the other side: a vanilla client can still join a server that
+        // runs qqmusicbox (it simply receives no music), and a client with the mod can join a
+        // server without it.
+        PayloadRegistrar ch = event.registrar(QQMusicBox.PROTOCOL).optional();
 
         // ---------------------------------------------------------- client -> server
-        ch.messageBuilder(AudioReqPacket.class, 0, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(AudioReqPacket::write)
-                .decoder(AudioReqPacket::new)
-                .consumerMainThread((msg, ctx) -> com.qqmusicbox.server.MusicServer.onAudioRequest(msg, ctx.get().getSender()))
-                .add();
+        ch.playToServer(AudioReqPacket.TYPE, AudioReqPacket.CODEC,
+                (msg, ctx) -> {
+                    if (ctx.player() instanceof ServerPlayer sender) {
+                        com.qqmusicbox.server.MusicServer.onAudioRequest(msg, sender);
+                    }
+                });
 
-        ch.messageBuilder(PickPacket.class, 1, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(PickPacket::write)
-                .decoder(PickPacket::new)
-                .consumerMainThread((msg, ctx) -> com.qqmusicbox.server.MusicServer.onPick(msg, ctx.get().getSender()))
-                .add();
+        ch.playToServer(PickPacket.TYPE, PickPacket.CODEC,
+                (msg, ctx) -> {
+                    if (ctx.player() instanceof ServerPlayer sender) {
+                        com.qqmusicbox.server.MusicServer.onPick(msg, sender);
+                    }
+                });
 
         // ---------------------------------------------------------- server -> client
-        ch.messageBuilder(StatePacket.class, 10, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(StatePacket::write)
-                .decoder(StatePacket::new)
-                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> com.qqmusicbox.client.ClientMusic.onState(msg)))
-                .add();
+        ch.playToClient(StatePacket.TYPE, StatePacket.CODEC, (msg, ctx) -> clientState(msg));
+        ch.playToClient(AudioChunkPacket.TYPE, AudioChunkPacket.CODEC, (msg, ctx) -> clientChunk(msg));
+        ch.playToClient(QrPacket.TYPE, QrPacket.CODEC, (msg, ctx) -> clientQr(msg));
+        ch.playToClient(VolumePacket.TYPE, VolumePacket.CODEC, (msg, ctx) -> clientVolume(msg));
+        ch.playToClient(LyricsPacket.TYPE, LyricsPacket.CODEC, (msg, ctx) -> clientLyrics(msg));
+        ch.playToClient(ListPacket.TYPE, ListPacket.CODEC, (msg, ctx) -> clientList(msg));
+        ch.playToClient(AccountPacket.TYPE, AccountPacket.CODEC, (msg, ctx) -> clientAccount(msg));
 
-        ch.messageBuilder(AudioChunkPacket.class, 11, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(AudioChunkPacket::write)
-                .decoder(AudioChunkPacket::new)
-                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> com.qqmusicbox.client.ClientMusic.onChunk(msg)))
-                .add();
-
-        ch.messageBuilder(QrPacket.class, 12, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(QrPacket::write)
-                .decoder(QrPacket::new)
-                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> com.qqmusicbox.client.ClientMusic.onQr(msg)))
-                .add();
-
-        ch.messageBuilder(VolumePacket.class, 13, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(VolumePacket::write)
-                .decoder(VolumePacket::new)
-                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> com.qqmusicbox.client.ClientMusic.onVolume(msg)))
-                .add();
-
-        ch.messageBuilder(LyricsPacket.class, 14, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(LyricsPacket::write)
-                .decoder(LyricsPacket::new)
-                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> com.qqmusicbox.client.ClientMusic.onLyrics(msg)))
-                .add();
-
-        ch.messageBuilder(ListPacket.class, 15, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(ListPacket::write)
-                .decoder(ListPacket::new)
-                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> com.qqmusicbox.client.ClientMusic.onList(msg)))
-                .add();
-
-        ch.messageBuilder(AccountPacket.class, 16, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder(AccountPacket::write)
-                .decoder(AccountPacket::new)
-                .consumerMainThread((msg, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> com.qqmusicbox.client.ClientMusic.onAccount(msg)))
-                .add();
-
-        channel = ch;
         QQMusicBox.LOG.info("[QQMusic] channel {} registered (protocol {})", NAME, QQMusicBox.PROTOCOL);
     }
 
-    public static void toAll(Object packet) {
-        SimpleChannel ch = channel;
-        if (ch == null) return;
-        try {
-            ch.send(PacketDistributor.ALL.noArg(), packet);
-        } catch (Exception e) {
-            QQMusicBox.LOG.debug("[QQMusic] 广播数据包失败: {}", e.toString());
+    // ------------------------------------------------------------------ client dispatch
+    // These methods live in the common class because the dedicated server also registers the
+    // client-bound payloads (it needs their codecs to send them). The client implementation is
+    // only referenced inside the dist guard, so it is never loaded on a dedicated server.
+
+    private static void clientState(StatePacket msg) {
+        if (FMLEnvironment.dist == Dist.CLIENT) com.qqmusicbox.client.ClientMusic.onState(msg);
+    }
+
+    private static void clientChunk(AudioChunkPacket msg) {
+        if (FMLEnvironment.dist == Dist.CLIENT) com.qqmusicbox.client.ClientMusic.onChunk(msg);
+    }
+
+    private static void clientQr(QrPacket msg) {
+        if (FMLEnvironment.dist == Dist.CLIENT) com.qqmusicbox.client.ClientMusic.onQr(msg);
+    }
+
+    private static void clientVolume(VolumePacket msg) {
+        if (FMLEnvironment.dist == Dist.CLIENT) com.qqmusicbox.client.ClientMusic.onVolume(msg);
+    }
+
+    private static void clientLyrics(LyricsPacket msg) {
+        if (FMLEnvironment.dist == Dist.CLIENT) com.qqmusicbox.client.ClientMusic.onLyrics(msg);
+    }
+
+    private static void clientList(ListPacket msg) {
+        if (FMLEnvironment.dist == Dist.CLIENT) com.qqmusicbox.client.ClientMusic.onList(msg);
+    }
+
+    private static void clientAccount(AccountPacket msg) {
+        if (FMLEnvironment.dist == Dist.CLIENT) com.qqmusicbox.client.ClientMusic.onAccount(msg);
+    }
+
+    // ------------------------------------------------------------------ sending
+
+    public static void toAll(CustomPacketPayload packet) {
+        // optional payload: only clients that negotiated the channel may receive it
+        MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
+        if (server == null) return;
+        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+            toPlayer(player, packet);
         }
     }
 
-    public static void toPlayer(ServerPlayer player, Object packet) {
-        SimpleChannel ch = channel;
-        if (ch == null || player == null) return;
+    public static void toPlayer(ServerPlayer player, CustomPacketPayload packet) {
+        if (player == null) return;
+        if (!NetworkRegistry.hasChannel(player.connection, packet.type().id())) return;
         try {
-            ch.send(PacketDistributor.PLAYER.with(() -> player), packet);
+            PacketDistributor.sendToPlayer(player, packet);
         } catch (Exception e) {
             QQMusicBox.LOG.debug("[QQMusic] 发送数据包失败: {}", e.toString());
         }
+    }
+
+    public static void toServer(CustomPacketPayload packet) {
+        PacketDistributor.sendToServer(packet);
     }
 
     // ================================================================== packets
@@ -132,7 +133,11 @@ public final class Msg {
      * Sending this instead of a chat command matters: the vanilla server kicks players that send
      * commands too fast ("滥发消息"), while custom packets are not throttled.
      */
-    public static final class PickPacket {
+    public static final class PickPacket implements CustomPacketPayload {
+        public static final Type<PickPacket> TYPE = new Type<>(id("pick"));
+        public static final StreamCodec<FriendlyByteBuf, PickPacket> CODEC =
+                CustomPacketPayload.codec(PickPacket::write, PickPacket::new);
+
         public final int index;
         public final boolean playNow;
 
@@ -150,6 +155,11 @@ public final class Msg {
             buf.writeVarInt(index);
             buf.writeBoolean(playNow);
         }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
     }
 
     /**
@@ -160,7 +170,11 @@ public final class Msg {
      *   <li>action 2: buffering / status text (title holds the text)</li>
      * </ul>
      */
-    public static final class StatePacket {
+    public static final class StatePacket implements CustomPacketPayload {
+        public static final Type<StatePacket> TYPE = new Type<>(id("state"));
+        public static final StreamCodec<FriendlyByteBuf, StatePacket> CODEC =
+                CustomPacketPayload.codec(StatePacket::write, StatePacket::new);
+
         public final byte action;
         public final String mid;
         public final String title;
@@ -204,6 +218,11 @@ public final class Msg {
             buf.writeVarInt(totalBytes);
         }
 
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
         public static StatePacket stop() {
             return new StatePacket((byte) 0, "", "", "", "", 0, 0, 0);
         }
@@ -214,7 +233,11 @@ public final class Msg {
     }
 
     /** Server -> client: one slice of the encoded audio file. */
-    public static final class AudioChunkPacket {
+    public static final class AudioChunkPacket implements CustomPacketPayload {
+        public static final Type<AudioChunkPacket> TYPE = new Type<>(id("audio_chunk"));
+        public static final StreamCodec<FriendlyByteBuf, AudioChunkPacket> CODEC =
+                CustomPacketPayload.codec(AudioChunkPacket::write, AudioChunkPacket::new);
+
         public final String mid;
         public final int offset;
         public final int totalBytes;
@@ -240,10 +263,19 @@ public final class Msg {
             buf.writeVarInt(totalBytes);
             buf.writeByteArray(data);
         }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
     }
 
     /** Server -> client: QR code image / login progress. state 0 show, 1 done, 2 failed. */
-    public static final class QrPacket {
+    public static final class QrPacket implements CustomPacketPayload {
+        public static final Type<QrPacket> TYPE = new Type<>(id("qr"));
+        public static final StreamCodec<FriendlyByteBuf, QrPacket> CODEC =
+                CustomPacketPayload.codec(QrPacket::write, QrPacket::new);
+
         public final byte state;
         public final String text;
         public final byte[] png;
@@ -265,10 +297,19 @@ public final class Msg {
             buf.writeUtf(text, 512);
             buf.writeByteArray(png);
         }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
     }
 
     /** Server -> client: global volume (0-100). */
-    public static final class VolumePacket {
+    public static final class VolumePacket implements CustomPacketPayload {
+        public static final Type<VolumePacket> TYPE = new Type<>(id("volume"));
+        public static final StreamCodec<FriendlyByteBuf, VolumePacket> CODEC =
+                CustomPacketPayload.codec(VolumePacket::write, VolumePacket::new);
+
         public final int percent;
 
         public VolumePacket(int percent) {
@@ -282,10 +323,19 @@ public final class Msg {
         public void write(FriendlyByteBuf buf) {
             buf.writeVarInt(percent);
         }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
     }
 
     /** Server -> client: lyrics of the track that is about to play (empty strings = none). */
-    public static final class LyricsPacket {
+    public static final class LyricsPacket implements CustomPacketPayload {
+        public static final Type<LyricsPacket> TYPE = new Type<>(id("lyrics"));
+        public static final StreamCodec<FriendlyByteBuf, LyricsPacket> CODEC =
+                CustomPacketPayload.codec(LyricsPacket::write, LyricsPacket::new);
+
         public final String mid;
         public final String lrc;
         public final String trans;
@@ -307,10 +357,19 @@ public final class Msg {
             buf.writeUtf(lrc, 1 << 18);
             buf.writeUtf(trans, 1 << 18);
         }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
     }
 
     /** Server -> client: which QQ Music account the server is currently logged in with. */
-    public static final class AccountPacket {
+    public static final class AccountPacket implements CustomPacketPayload {
+        public static final Type<AccountPacket> TYPE = new Type<>(id("account"));
+        public static final StreamCodec<FriendlyByteBuf, AccountPacket> CODEC =
+                CustomPacketPayload.codec(AccountPacket::write, AccountPacket::new);
+
         public final boolean loggedIn;
         public final String nickname;
         public final String uin;
@@ -332,10 +391,19 @@ public final class Msg {
             buf.writeUtf(nickname, 128);
             buf.writeUtf(uin, 32);
         }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
     }
 
     /** Server -> client: a browsable list (songs / playlists / albums) for the in-game GUI. */
-    public static final class ListPacket {
+    public static final class ListPacket implements CustomPacketPayload {
+        public static final Type<ListPacket> TYPE = new Type<>(id("list"));
+        public static final StreamCodec<FriendlyByteBuf, ListPacket> CODEC =
+                CustomPacketPayload.codec(ListPacket::write, ListPacket::new);
+
         public final String title;
         public final String[] labels;
         public final String[] subs;
@@ -372,13 +440,22 @@ public final class Msg {
             }
         }
 
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+
         public int size() {
             return labels == null ? 0 : labels.length;
         }
     }
 
     /** Client -> server: please send this slice of the current track. */
-    public static final class AudioReqPacket {
+    public static final class AudioReqPacket implements CustomPacketPayload {
+        public static final Type<AudioReqPacket> TYPE = new Type<>(id("audio_req"));
+        public static final StreamCodec<FriendlyByteBuf, AudioReqPacket> CODEC =
+                CustomPacketPayload.codec(AudioReqPacket::write, AudioReqPacket::new);
+
         public final String mid;
         public final int offset;
         public final int length;
@@ -399,6 +476,11 @@ public final class Msg {
             buf.writeUtf(mid, 64);
             buf.writeVarInt(offset);
             buf.writeVarInt(length);
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
         }
     }
 }

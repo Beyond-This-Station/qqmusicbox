@@ -163,15 +163,11 @@ public final class ClientMusic {
     private static void fetchLoop(String trackMid, int total, GrowingAudio target) {
         int sent = 0;
         while (target == audio && !target.complete() && !target.isClosed()) {
-            if (Msg.channel() == null) {
-                sleep(200L);
-                continue;
-            }
             int ahead = total - sent;
             while (ahead > 0 && sent < target.length() + WINDOW * CHUNK) {
                 int len = Math.min(CHUNK, total - sent);
                 try {
-                    Msg.channel().sendToServer(new Msg.AudioReqPacket(trackMid, sent, len));
+                    Msg.toServer(new Msg.AudioReqPacket(trackMid, sent, len));
                 } catch (Exception e) {
                     QQMusicBox.LOG.debug("[QQMusic] 请求音频失败: {}", e.toString());
                 }

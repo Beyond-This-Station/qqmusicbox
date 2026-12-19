@@ -12,9 +12,10 @@ import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.Style;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.fml.loading.FMLPaths;
+import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.IOException;
 import java.io.RandomAccessFile;
@@ -1138,7 +1139,7 @@ public final class MusicServer {
         }
     }
 
-    private static void toPlayer(ServerPlayer player, Object packet) {
+    private static void toPlayer(ServerPlayer player, CustomPacketPayload packet) {
         if (player == null) return;
         srvExecute(() -> {
             try {

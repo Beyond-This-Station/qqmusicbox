@@ -14,7 +14,7 @@ import java.io.ByteArrayInputStream;
 /** Shows the QQ login QR code that the server sent us. */
 public final class QrScreen extends Screen {
 
-    private static final ResourceLocation TEX = new ResourceLocation(QQMusicBox.MODID, "qr");
+    private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath(QQMusicBox.MODID, "qr");
     private static final int SIZE = 192;
 
     private byte[] png;
@@ -58,7 +58,7 @@ public final class QrScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
+        renderBackground(graphics, mouseX, mouseY, partialTick);
         int cx = width / 2;
         int panelW = SIZE + 48;
         int panelH = SIZE + 96;
@@ -82,7 +82,9 @@ public final class QrScreen extends Screen {
         }
         graphics.drawCenteredString(font, Component.literal(text), cx, imgY + SIZE + 10, 0xFFCCCCCC);
         graphics.drawCenteredString(font, Component.literal("按 ESC 关闭（登录会在后台继续）"), cx, imgY + SIZE + 26, 0xFF808080);
-        super.render(graphics, mouseX, mouseY, partialTick);
+        for (var renderable : this.renderables) {
+            renderable.render(graphics, mouseX, mouseY, partialTick);
+        }
     }
 
     @Override
