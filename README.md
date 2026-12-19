@@ -2,7 +2,7 @@
 
 把 **QQ 音乐** 搬进 Minecraft：在服务器里登录你的 QQ 音乐账号，**全服同步**放歌。
 
-> Minecraft **Forge 1.20.1**（47.x）· Java 17 · 客户端 + 服务端都要装
+> Minecraft **1.21.1 / NeoForge 21.1.x** · Java 21 · 服务端必装，想听到歌的客户端也要装同一个 jar
 
 ---
 
@@ -13,7 +13,7 @@
 ```
 ┌────────────┐   QQ音乐 API    ┌──────────────┐   分片(24KB)   ┌────────────┐
 │ 服务端 Mod │ ──────────────► │  MP3 缓存目录 │ ─────────────► │ 客户端 Mod │
-│ 登录/取流  │                 │  config/…    │  Forge 通道    │ 解码+播放  │
+│ 登录/取流  │                 │  config/…    │ NeoForge 通道  │ 解码+播放  │
 └────────────┘                 └──────────────┘                └────────────┘
 ```
 
@@ -64,12 +64,13 @@
 
 ## 安装
 
-1. 服务端和客户端都装 **Forge 1.20.1-47.x**
-2. 把 `qqmusicbox-1.20.1-1.0.0.jar` 放进两边的 `mods/`
+1. 服务端和客户端都装 **Minecraft 1.21.1 + NeoForge 21.1.x（Java 21）**
+2. 把 `qqmusicbox-1.21.1-1.0.0.jar` 放进两边的 `mods/`
 3. 启动服务端 → 客户端进服 → 按 **F8** → `微信扫码登录` → 手机扫码
 4. 搜索歌名 → 点 `点歌`（或左键点列表里的歌）
 
-> 客户端和服务端**必须都装**；只装一边会在握手阶段被拒绝。
+> 服务端必须装（歌单、取流、缓存都在服务端）；客户端只有装了这个 jar 才能收到音频和歌词。
+> 数据包通道是可选的，所以没装模组的客户端仍能正常进服，只是听不到。
 
 ## 命令（`/qqmusic`）
 
@@ -100,13 +101,17 @@
 ## 构建
 
 ```bash
-# JDK 17
-./gradlew build          # 产物：build/libs/qqmusicbox-1.20.1-1.0.0.jar
-./gradlew runServer      # 开发用服务端
-./gradlew runClient      # 开发用客户端
+# 需要 JDK 21 + Gradle 8.10.2（ModDevGradle 2.0.107）
+gradle build          # 产物：build/libs/qqmusicbox-1.21.1-1.0.0.jar
+gradle runServer      # 开发用服务端
+gradle runClient      # 开发用客户端
 ```
 
 JLayer（MP3 解码）通过 `embed` 配置打包进 jar，无需额外依赖。
+
+> 本机把 NeoForged Maven 重写到 ForgeCDN 镜像，并因 NeoFormRuntime 在本机 JDK 21 上编译 Minecraft
+> 源码失败而暂时跳过 `createMinecraftArtifacts`（改用已编好的 1.21.1 产物）；详细命令见 mc 目录下的
+> `qqmusicbox-使用说明.md`。
 
 ## 目录结构
 
@@ -117,7 +122,7 @@ qqmusicbox/                  ← 本仓库（模组源码）
 ├─ src/main/java/…           唯一的源码树，所有环境共用
 ├─ src/main/resources/       mods.toml / 语言文件
 ├─ docs/使用说明.md           玩家手册
-├─ build.gradle              客户端工程（forge runs: client / server）
+├─ build.gradle              NeoForge 工程（runs: client / server）
 ├─ run-client/               客户端运行环境（.gitignore）
 └─ _server/                  专用服务端运行环境（.gitignore）
    ├─ build.gradle           只声明 sourceSets 指向 ../src，不再复制源码
@@ -128,8 +133,8 @@ qqmusicbox/                  ← 本仓库（模组源码）
 
 ```
 C:\Users\86\Desktop\mc\
-├─ jdk17\            JDK 17
-├─ .gradle-home\     Gradle 缓存 / ForgeGradle 生成的 classpath 清单
+├─ jdk17\            旧版 Forge 构建用的 JDK 17（1.21.1 构建改用 D:\Dev\jdk21）
+├─ .gradle-home\     Gradle 缓存 / ModDevGradle 的 NeoForge 产物
 ├─ tools\            build-mod.ps1 等公共脚本
 ├─ build\            start-server.ps1 / start-client.ps1 与日志
 ├─ voicechat\        另一个 mod（独立仓库，互不引用）
@@ -171,7 +176,7 @@ powershell -ExecutionPolicy Bypass -File C:\Users\86\Desktop\mc\tools\build-mod.
 - **微信注册的 QQ 音乐账号必须用「微信扫码」登录**。用 App 扫码拿到的是 management 作用域的票，只能读歌单/收藏，取流会一直返回 `104003`。
 - 取流失败会显示具体上游原因：`104003` = 该曲目需要会员权益 / 无播放权限；`101404` = 无版权或已下架。
 - 服务端与客户端**必须在同一个大版本**，且客户端启动后**等服务器 `Done` 再进服**，否则可能出现握手超时。
-- 音频全部走 Forge 自有通道，**不需要**开放 HTTP 端口或资源包。
+- 音频全部走 NeoForge `CustomPacketPayload` 数据包通道，**不需要**开放 HTTP 端口或资源包。
 
 ## License
 
